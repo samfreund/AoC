@@ -1,6 +1,8 @@
 package d9;
 
 import java.util.LinkedList;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.List;
 import java.util.Scanner;
 import utils.Pair;
@@ -8,67 +10,113 @@ import java.io.File;
 
 class p2 {
 
-    // 0 is empty, 1 is red, 2 is green
-    private static int[][] grid;
-    public static void main(String[] args) throws Exception {
-        Scanner in = new Scanner(new File("2025/d9/input.txt"));
+	private static Set<Pair<Integer, Integer>> valid = new HashSet<>();
+	private static long biggest;
 
-        List<Pair<Integer, Integer>> l = new LinkedList<>();
+	public static void main(String[] args) throws Exception {
+		Scanner in = new Scanner(new File("2025/d9/test.txt"));
 
-        while (in.hasNextLine()) {
-            String[] arr = in.nextLine().split(",");
+		List<Pair<Integer, Integer>> input = new LinkedList<>();
 
-            l.add(new Pair<Integer, Integer>(Integer.valueOf(arr[0]), Integer.valueOf(arr[1])));
-        }
+		while (in.hasNextLine()) {
+			String[] arr = in.nextLine().split(",");
 
-        in.close();
+			input.add(new Pair<Integer, Integer>(Integer.valueOf(arr[0]), Integer.valueOf(arr[1])));
+		}
 
-        int biggest_x = l.stream().map(p -> p.x).reduce((a, b) -> a > b ? a : b).get();
-        int biggest_y = l.stream().map(p -> p.y).reduce((a, b) -> a > b ? a : b).get();
+		in.close();
+		List<Pair<Integer, Integer>> iter = new LinkedList<>(input);
 
-        grid = new int[biggest_x][biggest_y];
+		// Since it wraps, we link the last to the first
+		addToGrid(input.getLast(), input.getFirst());
 
-        // Since it wraps, we link the last to the first
-        addToGrid(l.getLast(), l.getFirst());
+		while (input.size() > 1) {
+			Pair<Integer, Integer> first = input.removeFirst();
+			Pair<Integer, Integer> second = input.getFirst();
 
-        while(l.size() > 0) {
-            Pair<Integer, Integer> first = l.removeFirst();
-            Pair<Integer, Integer> second = l.getFirst();
+			addToGrid(first, second);
+		}
 
-            addToGrid(first, second);
-        }
-        
-    }
+		while (iter.size() > 1) {
+			Pair<Integer, Integer> comp = iter.removeFirst();
 
-    /**
-     * Return -1 if it's an invalid rectangle
-     * @param first
-     * @param second
-     * @return
-     */
-    private static long area(Pair<Integer, Integer> first, Pair<Integer, Integer> second) {
-        long x = Math.abs(first.x - second.x) + 1;
-        long y = Math.abs(first.y - second.y) + 1;
-        return x * y;
-    }
+			for (Pair<Integer, Integer> p : iter) {
+				long size = (long) (Math.abs(comp.x - p.x) + 1) * (long) (Math.abs(comp.y - p.y) + 1);
 
-    private static void addToGrid(Pair<Integer, Integer> first, Pair<Integer, Integer> second) {
-        grid[first.x][first.y] = 1;
-        grid[second.x][second.y] = 1;
+				if (size < biggest)
+					continue;
 
-        if (first.x == second.x) {
-            for(int i = first.x > second.x ? second.x : first.x; i < (first.x > second.x ? first.x : second.x); i++) {
-                if (grid[first.x][i] == 0) {
-                    grid[first.x][i] = 2;
-                }
-            }
-        } else if (first.y == second.y) {
-            for(int i = first.y > second.y ? second.y : first.y; i < (first.y > second.y ? first.y : second.y); i++) {
-                if (grid[i][first.y] == 0){
-                    grid[i][first.y] = 2;
-                }
-            }
-        }
-    }
+				if (isValid(comp, p)) {
+					biggest = size;
+				}
+			}
+		}
+		System.out.println(biggest);
+
+	}
+
+	/**
+	 * @param first
+	 * @param second
+	 * @return
+	 */
+	private static boolean isValid(Pair<Integer, Integer> first, Pair<Integer, Integer> second) {
+		for (int x = Math.min(first.x, second.x) + 1; x < Math.max(first.x, second.x); x++) {
+			for (int y = Math.min(first.y, second.y) + 1; y < Math.max(first.y, second.y); y++) {
+				if (valid.contains(new Pair<Integer, Integer>(x, y))) {
+					continue;
+				}
+
+				boolean up = false;
+				boolean down = false;
+				boolean left = false;
+				boolean right = false;
+
+				for (Pair<Integer, Integer> p : valid) {
+					if (p.x != x && p.y != y) {
+						continue;
+					}
+
+					if (p.x == x && !(up && down)) {
+						if (p.y > y)
+							down = true;
+						else
+							up = true;
+					}
+
+					if (p.y == y && !(left && right)) {
+						if (p.x > x)
+							right = true;
+						else
+							left = true;
+					}
+
+					if (up && down && left && right)
+						break;
+				}
+
+				if (!up || !down || !right || !left) {
+					return false;
+				}
+				valid.add(new Pair<Integer, Integer>(x, y));
+			}
+		}
+		return true;
+	}
+
+	private static void addToGrid(Pair<Integer, Integer> first, Pair<Integer, Integer> second) {
+		valid.add(first);
+		valid.add(second);
+
+		if (first.x == second.x) {
+			for (int i = Math.min(first.y, second.y) + 1; i < Math.max(first.y, second.y); i++) {
+				valid.add(new Pair<Integer, Integer>(first.x, i));
+			}
+		} else {
+			for (int i = Math.min(first.x, second.x) + 1; i < Math.max(first.x, second.x); i++) {
+				valid.add(new Pair<Integer, Integer>(i, first.y));
+			}
+		}
+	}
 
 }
